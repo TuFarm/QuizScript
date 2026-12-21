@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# compiler outputs (golden files under tests/golden/ ARE committed)
+*.html
+!tests/golden/*.html
+*.pdf
+
+# Word lock files
+~$*

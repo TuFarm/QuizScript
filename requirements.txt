@@ -1,0 +1,3 @@
+# Runtime version MUST match the ANTLR tool that generated quizscript/generated/ (see README).
+antlr4-python3-runtime==4.9.2
+pytest>=8

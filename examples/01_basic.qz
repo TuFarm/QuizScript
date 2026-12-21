@@ -1,0 +1,9 @@
+# expect: OK
+# Đề mẫu trong hợp đồng chung. Dũng (D1) sẽ mở rộng thành 3 câu Calculus 1.
+quiz "Calculus 1" {
+  question "Đạo hàm của x^{2} là" point 2 {
+    option "2^x" endline
+    option "2x" correct endline
+    option "x^(4)" endline
+  }
+}
