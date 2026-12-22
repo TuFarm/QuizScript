@@ -1,5 +1,5 @@
-# G1: Must-tier semantic checks. Tests build the AST by hand (no parser).
-from quizscript.ast_nodes import BinOp, Num, Option, Question, Quiz, Repeat, Template, Var
+# G1 and G4: semantic checks. Tests build the AST by hand (no parser).
+from quizscript.ast_nodes import BinOp, Call, Let, Num, Option, Question, Quiz, Repeat, Template, Var
 from quizscript.common import Pos
 from quizscript.semantic import check
 
@@ -73,7 +73,8 @@ def test_e003_ignores_non_constant_points():
         [option("a", False, 5), option("b", True, 6)],
         P(1),
     )
-    assert codes(quiz(q)) == []
+    binding = Let("n", Num(1, P(8)), P(9))
+    assert codes(quiz(binding, q)) == []
 
 
 def test_e004_same_text_ignores_case_and_whitespace():
@@ -103,7 +104,8 @@ def test_e004_skips_templates_with_holes():
         [Option(hole, True, P(2)), Option(plain, False, P(3)), option("khác", False, 4)],
         P(1),
     )
-    assert codes(quiz(q)) == []
+    binding = Let("a", Num(3, P(8)), P(9))
+    assert codes(quiz(binding, q)) == []
 
 
 def test_w005_empty_quiz():
@@ -126,3 +128,104 @@ def test_collects_every_diagnostic():
         option("a", True, 7),
     ], line=5)
     assert codes(quiz(bad, also)) == ["E001", "E002", "E003", "E001", "E004"]
+
+
+def _valid_question(line=1):
+    return question([option("no", False, line + 1), option("yes", True, line + 2)], line=line)
+
+
+def test_e101_undefined_variable():
+    points = Var("n", P(4))
+    q = Question(tmpl("câu", 3), points, [option("a", False, 5), option("b", True, 6)], P(3))
+    diags = check(quiz(q))
+    assert [(d.code, d.pos) for d in diags] == [("E101", P(4))]
+
+
+def test_e101_scope_leak_from_repeat():
+    inner = Let("a", Num(1, P(2)), P(2))
+    leaked = Question(
+        Template(["x^", Var("a", P(8))], P(7)),
+        Num(2, P(7, 2)),
+        [option("a", False, 9), option("b", True, 10)],
+        P(7),
+    )
+    body = Repeat(Num(2, P(3)), [inner], P(3))
+    diags = check(quiz(body, leaked))
+    assert [d.code for d in diags] == ["W101", "E101"]
+    assert diags[1].pos == P(8)
+
+
+def test_outer_variable_is_visible_inside_repeat():
+    binding = Let("n", Num(2, P(1)), P(1))
+    q = Question(
+        Template(["n=", Var("n", P(4))], P(3)),
+        Num(1, P(3, 2)),
+        [option("a", False, 5), option("b", True, 6)],
+        P(3),
+    )
+    body = Repeat(Var("n", P(2)), [q], P(2))
+    assert codes(quiz(binding, body)) == []
+
+
+def test_e102_redeclare_in_same_scope():
+    first = Let("x", Num(1, P(1)), P(1))
+    second = Let("x", Num(2, P(2)), P(2))
+    q = Question(
+        Template([Var("x", P(4))], P(3)),
+        Num(1, P(3, 2)),
+        [option("a", False, 5), option("b", True, 6)],
+        P(3),
+    )
+    diags = check(quiz(first, second, q))
+    assert [(d.code, d.pos) for d in diags] == [("E102", P(2))]
+
+
+def test_e102_allows_shadowing_inside_repeat():
+    outer = Let("x", Num(1, P(1)), P(1))
+    inner = Let("x", Num(2, P(3)), P(3))
+    q = Question(
+        Template([Var("x", P(5))], P(4)),
+        Num(1, P(4, 2)),
+        [option("a", False, 6), option("b", True, 7)],
+        P(4),
+    )
+    body = Repeat(Num(2, P(2)), [inner, q], P(2))
+    assert codes(quiz(outer, body)) == ["W101"]
+
+
+def test_e103_bad_call():
+    bad_name = Question(
+        tmpl("câu", 1),
+        Call("sin", [Num(1, P(2))], P(3)),
+        [option("a", False, 4), option("b", True, 5)],
+        P(1),
+    )
+    bad_arity = Question(
+        tmpl("câu", 6),
+        Call("random", [Num(1, P(7))], P(8)),
+        [option("a", False, 9), option("b", True, 10)],
+        P(6),
+    )
+    assert codes(quiz(bad_name)) == ["E103"]
+    assert codes(quiz(bad_arity)) == ["E103"]
+
+
+def test_e104_constant_mistakes():
+    empty_range = Let("a", Call("random", [Num(9, P(1)), Num(2, P(1))], P(2)), P(2))
+    used = Question(
+        Template([Var("a", P(4))], P(3)),
+        BinOp("/", Num(1, P(5)), Num(0, P(5)), P(5)),
+        [option("a", False, 6), option("b", True, 7)],
+        P(3),
+    )
+    assert [d.code for d in check(quiz(empty_range, used))] == ["E104", "E104"]
+
+    repeat = Repeat(Num(0, P(8)), [_valid_question(10)], P(9))
+    diags = check(quiz(repeat))
+    assert [(d.code, d.pos) for d in diags] == [("E104", P(8))]
+
+
+def test_w101_unused_variable():
+    binding = Let("x", Num(1, P(4)), P(4))
+    diags = check(quiz(binding, _valid_question(1)))
+    assert [(d.level, d.code, d.pos) for d in diags] == [("warning", "W101", P(4))]
