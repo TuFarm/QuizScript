@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuizScript</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: #16223a;
+      background: #f1f3f8;
+      --border: #d8deea;
+      --workspace-padding: clamp(1rem, 3.5vw, 3.5rem);
+      --panel-height: clamp(28rem, calc(100dvh - 8.25rem - var(--workspace-padding) - var(--workspace-padding)), 44rem);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    button, textarea { font: inherit; }
+
+    .site-header {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      max-width: 100rem;
+      margin: auto;
+      padding: 1rem clamp(1rem, 3.5vw, 3.5rem);
+      display: flex;
+      align-items: center;
+      gap: .8rem;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: .65rem;
+      background: #2345c5;
+      color: #fff;
+      font: 700 1rem/1 ui-monospace, Consolas, monospace;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -.035em;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.05fr);
+      align-items: start;
+      gap: clamp(1rem, 2.5vw, 2.5rem);
+      max-width: 100rem;
+      margin: auto;
+      padding: var(--workspace-padding);
+    }
+
+    .panel {
+      min-width: 0;
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      box-shadow: 0 .75rem 2rem rgba(21, 35, 60, .06);
+    }
+
+    .panel-title {
+      display: block;
+      margin: 0;
+      padding: 1.15rem 1.3rem;
+      border-bottom: 1px solid var(--border);
+      font-size: .98rem;
+      font-weight: 650;
+    }
+
+    #source {
+      display: block;
+      width: 100%;
+      height: var(--panel-height);
+      padding: 1.3rem;
+      resize: vertical;
+      border: 0;
+      border-radius: 0;
+      outline: 0;
+      background: #172135;
+      color: #e9effb;
+      caret-color: #a9beff;
+      font: .9rem/1.65 ui-monospace, Consolas, monospace;
+      tab-size: 2;
+    }
+
+    #source:focus-visible { outline: 2px solid #8aabff; outline-offset: -2px; }
+
+    .generate {
+      align-self: center;
+      min-height: 3rem;
+      padding: .75rem 1.3rem;
+      border: 0;
+      border-radius: .7rem;
+      background: #2345c5;
+      color: white;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .generate:hover:not(:disabled) { background: #18369f; }
+    .generate:focus-visible { outline: 3px solid #7e9cff; outline-offset: 3px; }
+    .generate:disabled { opacity: .65; cursor: wait; }
+
+    .preview-body {
+      height: var(--panel-height);
+      background: #f9faff;
+    }
+
+    .empty-preview {
+      display: grid;
+      height: 100%;
+      align-content: center;
+      justify-items: center;
+      gap: 1rem;
+      padding: 1.5rem;
+      text-align: center;
+      color: #4e5f7a;
+    }
+
+    .empty-preview p { margin: 0; }
+
+    .paper-icon {
+      display: grid;
+      align-content: center;
+      gap: .45rem;
+      width: 2.85rem;
+      height: 3.65rem;
+      padding: .55rem;
+      border: 1px solid #a6b5d3;
+      border-radius: .45rem;
+      background: #fff;
+    }
+
+    .paper-icon span {
+      height: 2px;
+      border-radius: 2px;
+      background: #99add5;
+    }
+
+    .paper-icon span:last-child { width: 65%; }
+
+    #preview {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: white;
+    }
+
+    #feedback {
+      display: block;
+      padding: .8rem 1.3rem;
+      border-top: 1px solid var(--border);
+      color: #2e415f;
+      font-size: .875rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    #feedback[data-kind="error"] {
+      background: #fff2f1;
+      color: #8a281d;
+    }
+
+    @media (max-width: 800px) {
+      :root { --panel-height: 27rem; }
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .generate { justify-self: center; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">Q</span>
+      <h1>QuizScript</h1>
+    </div>
+  </header>
+
+  <main>
+    <form id="quiz-form" class="workspace">
+      <section class="panel">
+        <label class="panel-title" for="source">Mã QuizScript</label>
+        <textarea id="source" required spellcheck="false" placeholder="Nhập mã QuizScript…"><!-- QUIZ_EXAMPLE --></textarea>
+        <output id="feedback" aria-live="polite" hidden></output>
+      </section>
+
+      <button id="generate" class="generate" type="submit">Generate</button>
+
+      <section class="panel" aria-labelledby="preview-title">
+        <h2 id="preview-title" class="panel-title">Xem trước đề thi</h2>
+        <div class="preview-body">
+          <div id="empty-preview" class="empty-preview">
+            <div class="paper-icon" aria-hidden="true"><span></span><span></span><span></span></div>
+            <p>Bấm Generate để xem đề thi.</p>
+          </div>
+          <iframe id="preview" title="Bản xem trước đề thi" sandbox hidden></iframe>
+        </div>
+      </section>
+    </form>
+  </main>
+
+  <script>
+    const form = document.querySelector("#quiz-form");
+    const source = document.querySelector("#source");
+    const button = document.querySelector("#generate");
+    const preview = document.querySelector("#preview");
+    const emptyPreview = document.querySelector("#empty-preview");
+    const feedback = document.querySelector("#feedback");
+
+    function showFeedback(message, kind) {
+      feedback.textContent = message;
+      feedback.dataset.kind = kind;
+      feedback.hidden = !message;
+    }
+
+    function clearPreview() {
+      preview.removeAttribute("srcdoc");
+      preview.hidden = true;
+      emptyPreview.hidden = false;
+    }
+
+    source.addEventListener("input", () => {
+      clearPreview();
+      showFeedback("", "");
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      source.readOnly = true;
+      clearPreview();
+      showFeedback("Đang tạo đề…", "");
+
+      try {
+        const response = await fetch("/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ source: source.value })
+        });
+        const result = await response.json();
+
+        if (response.ok) {
+          preview.srcdoc = result.html;
+          preview.hidden = false;
+          emptyPreview.hidden = true;
+        }
+
+        showFeedback(result.messages.join("\n"), response.ok ? "" : "error");
+      } catch {
+        showFeedback("Không nhận được kết quả từ máy chủ QuizScript.", "error");
+      } finally {
+        button.disabled = false;
+        source.readOnly = false;
+      }
+    });
+  </script>
+</body>
+</html>
