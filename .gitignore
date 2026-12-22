@@ -5,6 +5,7 @@ __pycache__/
 
 # compiler outputs (golden files under tests/golden/ ARE committed)
 *.html
+!web/index.html
 !tests/golden/*.html
 *.pdf
 
