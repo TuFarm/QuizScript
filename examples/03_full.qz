@@ -1,0 +1,46 @@
+# expect: OK
+quiz "Calculus 1 tổng hợp" {
+  let diem = 2
+
+  question "Đạo hàm của x^10 theo x là gì?" point 1 {
+    option "9x^10" endline
+    option "10x^9" correct endline
+    option "x^9" endline
+  }
+
+  question "Họ nguyên hàm của cos(x) là gì?" point 1 {
+    option "sin(x) + C" correct endline
+    option "-sin(x) + C" endline
+    option "cos(x) + C" endline
+  }
+
+  question "Giới hạn của sin(x)/x khi x tiến về 0 bằng bao nhiêu?" point 1 {
+    option "0" endline
+    option "Không tồn tại" endline
+    option "1" correct endline
+  }
+
+  question "Đạo hàm của e^x theo x là gì?" point 1 {
+    option "xe^x" endline
+    option "e^x" correct endline
+    option "1" endline
+  }
+
+  repeat 3 {
+    let a = random(2, 9)
+    question "Đạo hàm của x^${a} theo x là gì?" point diem {
+      option "x^${a-1}" endline
+      option "${a}x^${a-1}" correct endline
+      option "${a}x^${a}" endline
+    }
+  }
+
+  repeat 3 {
+    let b = random(2, 9)
+    question "Họ nguyên hàm của ${b}x^${b-1} là gì?" point diem {
+      option "${b}x^${b} + C" endline
+      option "x^${b-1} + C" endline
+      option "x^${b} + C" correct endline
+    }
+  }
+}
