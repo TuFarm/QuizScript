@@ -1,0 +1,7 @@
+# expect: E103
+quiz "Gọi random thiếu đối số" {
+  question "Đạo hàm của x theo x là gì?" point random(2) {
+    option "1" correct endline
+    option "0" endline
+  }
+}

@@ -1,6 +1,7 @@
-# Put the project root on sys.path so tests can `import quizscript` and `import main`.
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+PROJECT_ROOT = str(Path(__file__).resolve().parents[1])
+
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)

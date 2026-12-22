@@ -1,0 +1,15 @@
+# expect: E101
+quiz "Dùng biến cục bộ ngoài repeat" {
+  repeat 1 {
+    let diem = 1
+    question "Đạo hàm của x theo x là gì?" point diem {
+      option "1" correct endline
+      option "0" endline
+    }
+  }
+
+  question "Đạo hàm của x^2 theo x là gì?" point diem {
+    option "2x" correct endline
+    option "x" endline
+  }
+}

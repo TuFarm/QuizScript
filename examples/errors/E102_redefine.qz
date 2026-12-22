@@ -1,0 +1,14 @@
+# expect: E102
+quiz "Khai báo lại biến trong cùng khối" {
+  let diem = 1
+  question "Đạo hàm của x theo x là gì?" point diem {
+    option "1" correct endline
+    option "0" endline
+  }
+
+  let diem = 2
+  question "Đạo hàm của x^2 theo x là gì?" point diem {
+    option "2x" correct endline
+    option "x" endline
+  }
+}

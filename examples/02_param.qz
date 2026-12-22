@@ -1,0 +1,13 @@
+# expect: OK
+quiz "Calculus 1 thực hành" {
+  let diem = 2
+
+  repeat 5 {
+    let a = random(2, 9)
+    question "Đạo hàm của x^${a} theo x là gì?" point diem {
+      option "${a}x^${a-1}" correct endline
+      option "x^${a-1}" endline
+      option "${a}x^${a+1}" endline
+    }
+  }
+}
