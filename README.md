@@ -41,8 +41,8 @@ Lỗi in ra dạng `file:dòng:cột: error E001: nội dung` và thoát mã 1.
 | `quizscript/common.py`, `ast_nodes.py` | Tú | Hợp đồng | ✅ Xong. **Chỉ Tú được sửa** |
 | `grammar/QuizScript.g4`, `quizscript/generated/` | Tú | T2, T5 | 🔲 TODO |
 | `quizscript/parser.py` | Tú | T3, T6 | 🔲 TODO |
-| `quizscript/semantic.py` | Giao Bảo | G1, G4 | 🔲 TODO |
-| `quizscript/interpreter.py` | Giao Bảo | G2, G5 | 🔲 TODO |
+| `quizscript/semantic.py` | Gia Bảo | G1, G4 | ✅ Xong |
+| `quizscript/interpreter.py` | Gia Bảo | G2, G5 | ✅ Xong |
 | `quizscript/codegen_html.py` | Hữu Ninh | N1, N2, N5 | 🔲 TODO |
 | `main.py`, `README.md` | Hữu Ninh | N3, N6 | 🔲 TODO (README này chỉ để cả nhóm bắt đầu, N6 viết lại) |
 | `examples/`, `tests/`, `docs/` | Đức Dũng | D1–D6 | 🔲 TODO (`01_basic.qz` chỉ là ví dụ trong kế hoạch) |
