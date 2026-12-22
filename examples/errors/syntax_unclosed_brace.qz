@@ -1,0 +1,6 @@
+# expect: SYNTAX
+quiz "Thiếu dấu đóng khối quiz" {
+  question "Đạo hàm của x theo x là gì?" point 1 {
+    option "1" correct endline
+    option "0" endline
+  }

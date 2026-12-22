@@ -1,0 +1,3 @@
+# expect: W005
+quiz "Đề rỗng" {
+}

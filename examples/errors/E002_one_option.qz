@@ -1,0 +1,6 @@
+# expect: E002
+quiz "Chỉ có một lựa chọn" {
+  question "Đạo hàm của x theo x là gì?" point 1 {
+    option "1" correct endline
+  }
+}

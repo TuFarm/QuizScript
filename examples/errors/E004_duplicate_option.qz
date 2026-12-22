@@ -1,0 +1,8 @@
+# expect: E004
+quiz "Lựa chọn trùng nhau" {
+  question "Đạo hàm của x theo x là gì?" point 1 {
+    option "1" correct endline
+    option "0" endline
+    option "0" endline
+  }
+}

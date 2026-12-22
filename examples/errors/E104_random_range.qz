@@ -1,0 +1,7 @@
+# expect: E104
+quiz "Cận của random bị đảo" {
+  question "Đạo hàm của x theo x là gì?" point random(9, 2) {
+    option "1" correct endline
+    option "0" endline
+  }
+}

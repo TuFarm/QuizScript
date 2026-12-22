@@ -1,0 +1,7 @@
+# expect: SYNTAX
+quiz "Thiếu endline" {
+  question "Đạo hàm của x theo x là gì?" point 1 {
+    option "1" correct endline
+    option "0"
+  }
+}

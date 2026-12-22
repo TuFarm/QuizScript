@@ -1,0 +1,7 @@
+# expect: E101
+quiz "Dùng biến chưa khai báo" {
+  question "Đạo hàm của x theo x là gì?" point diem {
+    option "1" correct endline
+    option "0" endline
+  }
+}
