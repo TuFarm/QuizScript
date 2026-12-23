@@ -1,18 +1,28 @@
 grammar QuizScript;
 
-// QuizScript grammar. Owner: Tuấn Tú.
-// After editing: python run.py gen, then commit quizscript/generated/.
+quiz     : 'quiz' STRING '{' stmt* '}' EOF ;
+stmt     : let | repeat | question ;
+let      : 'let' ID '=' expr ;
+repeat   : 'repeat' expr '{' stmt* '}' ;
+question : 'question' STRING 'point' expr '{' option+ '}' ;
+option   : 'option' STRING correct? 'endline' ;
+correct: 'correct';
 
-// TODO(T2): parser rules for the MUST tier (quiz, question, option).
-//   Hint (plan, "Cú pháp QuizScript v1"): the syntax and rule names to support.
-//   Hint (lecturer's Sample_Code/Sample.g4): parser rules in lowercase, `program: expression;`.
+// Đặt trên = ưu tiên cao hơn; toán tử cùng dòng kết hợp trái
+expr     : expr op=('*' | '/') expr   # MulDiv
+         | expr op=('+' | '-') expr   # AddSub
+         | '(' expr ')'               # Parens
+         | NUM                        # Number
+         | ID '(' (expr (',' expr)*)? ')'   # FuncCall
+         | ID                         # Variable
+         ;
 
-// TODO(T2): lexer rules.
-//   Hint (lecturer's Sample_Code/Sample.g4): named tokens like `Add : '+';`,
-//   and `WS : [ \t\r\n]+ -> skip;` to ignore whitespace.
-//   Hint (plan, "Quy tắc ngôn ngữ"): keywords, STRING with \" and \\, # comments.
+// Dùng cho phần bên trong ${...}
+exprOnly : expr EOF ;
 
-// TODO(T5): SHOULD tier - let, repeat, expressions with precedence, function call,
-//   and a rule to parse the expression inside ${...}.
-//   Hint (lecturer's Sample_Code/E2.g4): precedence with layered rules
-//   `expression: expression (Add | Sub) term | term;` -> term -> factor.
+// Lexer: tên viết HOA
+STRING  : '"' ( '\\' ["\\] | ~["\\\r\n] )* '"' ;   // ký tự escape | ký tự thường
+NUM     : [0-9]+ ('.' [0-9]+)? ;                       // 2, 10, 0.5
+ID      : [a-zA-Z_] [a-zA-Z0-9_]* ;                       // a, diem_1
+COMMENT : '#' ~[\r\n]* -> skip ;
+WS      : [\t\r\n ]+ -> skip ;

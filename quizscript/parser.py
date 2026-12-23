@@ -1,23 +1,128 @@
 # quizscript/parser.py
 # Owner: Tuấn Tú. Tasks: T3 (Must), T6 (Should: split ${...} into Template.parts).
 # Parse tree -> AST, in the style of the lecturer's Sample_Code/ASTGeneration.py.
+import re
+
+from antlr4 import CommonTokenStream, InputStream
+from antlr4.error.ErrorListener import ErrorListener
+
 from .ast_nodes import *
 from .common import Pos, QuizSyntaxError
+from .generated.QuizScriptLexer import QuizScriptLexer
+from .generated.QuizScriptParser import QuizScriptParser
+from .generated.QuizScriptVisitor import QuizScriptVisitor
 
-# TODO(T3): import the generated lexer / parser / visitor once T2 is done (python run.py gen).
-#   Hint (lecturer's Sample_Code/run.py, runTest): Lexer(...) -> CommonTokenStream -> Parser,
-#   then parser.removeErrorListeners() / addErrorListener(...).
+HOLE = re.compile(r"\$\{([^}]*)\}")   # ${expression}
 
-# TODO(T3): an ErrorListener that raises QuizSyntaxError(message, Pos(line, col)).
-#   Hint (lecturer's Sample_Code/run.py, CustomErrorListener): override syntaxError(...).
-#   The lecturer's version prints + exit(1); the plan's contract says to raise instead.
 
-# TODO(T3): class ASTGeneration(<generated visitor>) with one visit<Rule> per grammar rule.
-#   Hint (lecturer's Sample_Code/ASTGeneration.py): `ctx.expression().accept(self)`,
-#   `if ctx.Add():` for an optional token, `node.getText()` for a token's text.
+class RaisingErrorListener(ErrorListener):
+    """Raise on the first error instead of printing it like ANTLR's default listener."""
+
+    def __init__(self, start: Pos):
+        self.start = start
+
+    def syntaxError(self, recognizer, offendingSymbol, line, column, msg, e):
+        raise QuizSyntaxError(msg, shift(self.start, line, column))
+
+
+def shift(start: Pos, line: int, col: int) -> Pos:
+    """Position in the .qz file of (line, col) in a text that begins at `start`."""
+    if line == 1:
+        return Pos(start.line, start.col + col)
+    return Pos(start.line + line - 1, col)
+
+
+def make_parser(text: str, start: Pos) -> QuizScriptParser:
+    lexer = QuizScriptLexer(InputStream(text))
+    parser = QuizScriptParser(CommonTokenStream(lexer))
+    # Both can fail: the lexer on unknown characters, the parser on wrong token order.
+    for recognizer in (lexer, parser):
+        recognizer.removeErrorListeners()
+        recognizer.addErrorListener(RaisingErrorListener(start))
+    return parser
+
+
+def unescape(raw: str) -> str:
+    return re.sub(r'\\(["\\])', r"\1", raw)   # \" -> "   and   \\ -> \
+
+
+class ASTGeneration(QuizScriptVisitor):
+    """One visit method per grammar rule (or per # label of expr)."""
+
+    def __init__(self, start: Pos):
+        self.start = start   # (1, 0) for a file, or where the ${...} expression begins
+
+    def pos(self, token) -> Pos:
+        return shift(self.start, token.line, token.column)
+
+    def visitQuiz(self, ctx: QuizScriptParser.QuizContext):
+        title = unescape(ctx.STRING().getText()[1:-1])
+        return Quiz(title, [s.accept(self) for s in ctx.stmt()], self.pos(ctx.start))
+
+    def visitStmt(self, ctx: QuizScriptParser.StmtContext):
+        return ctx.getChild(0).accept(self)   # let, repeat or question
+
+    def visitLet(self, ctx: QuizScriptParser.LetContext):
+        return Let(ctx.ID().getText(), ctx.expr().accept(self), self.pos(ctx.start))
+
+    def visitRepeat(self, ctx: QuizScriptParser.RepeatContext):
+        return Repeat(ctx.expr().accept(self), [s.accept(self) for s in ctx.stmt()], self.pos(ctx.start))
+
+    def visitQuestion(self, ctx: QuizScriptParser.QuestionContext):
+        return Question(self.template(ctx.STRING().symbol), ctx.expr().accept(self),
+                        [o.accept(self) for o in ctx.option()], self.pos(ctx.start))
+
+    def visitOption(self, ctx: QuizScriptParser.OptionContext):
+        return Option(self.template(ctx.STRING().symbol), ctx.correct() is not None, self.pos(ctx.start))
+
+    # ----- expressions -----
+    def visitMulDiv(self, ctx: QuizScriptParser.MulDivContext):
+        return self.binop(ctx)
+
+    def visitAddSub(self, ctx: QuizScriptParser.AddSubContext):
+        return self.binop(ctx)
+
+    def binop(self, ctx):
+        return BinOp(ctx.op.text, ctx.expr(0).accept(self), ctx.expr(1).accept(self), self.pos(ctx.start))
+
+    def visitParens(self, ctx: QuizScriptParser.ParensContext):
+        return ctx.expr().accept(self)   # the tree shape already keeps the grouping
+
+    def visitNumber(self, ctx: QuizScriptParser.NumberContext):
+        text = ctx.NUM().getText()
+        return Num(float(text) if "." in text else int(text), self.pos(ctx.start))
+
+    def visitFuncCall(self, ctx: QuizScriptParser.FuncCallContext):
+        return Call(ctx.ID().getText(), [e.accept(self) for e in ctx.expr()], self.pos(ctx.start))
+
+    def visitVariable(self, ctx: QuizScriptParser.VariableContext):
+        return Var(ctx.ID().getText(), self.pos(ctx.start))
+
+    def visitExprOnly(self, ctx: QuizScriptParser.ExprOnlyContext):
+        return ctx.expr().accept(self)
+
+    # ----- strings -----
+    def template(self, token) -> Template:
+        """Split "x^${a-1}" into ["x^", BinOp(...)]."""
+        start = self.pos(token)
+        raw = token.text[1:-1]   # drop the quotes
+        parts = []
+        end = 0                  # where the previous hole ended
+        for hole in HOLE.finditer(raw):
+            if hole.start() > end:
+                parts.append(unescape(raw[end:hole.start()]))
+            # +1 for the opening quote; a STRING never spans lines, so only the column moves
+            inner = Pos(start.line, start.col + 1 + hole.start(1))
+            tree = make_parser(hole.group(1), inner).exprOnly()
+            parts.append(tree.accept(ASTGeneration(inner)))
+            end = hole.end()
+        if end < len(raw) or not parts:   # `not parts` keeps [""] for an empty string
+            parts.append(unescape(raw[end:]))
+        return Template(parts, start)
 
 
 def parse(text: str) -> Quiz:
     """Contract: parse(text) -> Quiz. Raises QuizSyntaxError on bad syntax."""
-    # TODO(T3)
-    raise NotImplementedError("T3: parse")
+    text = text.removeprefix("\ufeff")   # BOM added by some Windows editors
+    start = Pos(1, 0)                    # ANTLR counts lines from 1 and columns from 0
+    return make_parser(text, start).quiz().accept(ASTGeneration(start))
