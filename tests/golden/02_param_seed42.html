@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculus 1 thực hành</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #1f2937;
+      background-color: #f9fafb;
+      margin: 0;
+      padding: 24px;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 32px 40px;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+    .quiz-header {
+      border-bottom: 2px solid #1f2937;
+      padding-bottom: 12px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .quiz-header h1 {
+      margin: 0;
+      font-size: 24px;
+      color: #111827;
+    }
+    .quiz-meta {
+      font-size: 14px;
+      color: #4b5563;
+      font-weight: 600;
+    }
+    .question {
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px dashed #e5e7eb;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .question:last-of-type {
+      border-bottom: none;
+    }
+    .question-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .q-points {
+      white-space: nowrap;
+      font-style: italic;
+      color: #4b5563;
+      font-size: 13px;
+    }
+    .options {
+      list-style: none;
+      margin: 0;
+      padding-left: 16px;
+    }
+    .option {
+      padding: 4px 8px;
+      margin: 3px 0;
+      border-radius: 4px;
+    }
+    .opt-label {
+      font-weight: 600;
+      margin-right: 4px;
+    }
+    .option.correct {
+      font-weight: 700;
+      color: #065f46;
+      background-color: #d1fae5;
+    }
+    .badge {
+      display: inline-block;
+      margin-left: 8px;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background-color: #059669;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .answer-key {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 2px solid #1f2937;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .answer-key h2 {
+      margin: 0 0 12px 0;
+      font-size: 18px;
+    }
+    .key-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+    }
+    .key-item {
+      min-width: 85px;
+    }
+    @media print {
+      @page {
+        margin: 2cm;
+      }
+      body {
+        background: #ffffff;
+        padding: 0;
+        font-size: 12pt;
+        color: #000000;
+      }
+      .container {
+        max-width: none;
+        padding: 0;
+        border: none;
+        box-shadow: none;
+      }
+      .question {
+        border-bottom: none;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .option.correct {
+        background-color: transparent;
+        text-decoration: underline;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="quiz-header">
+      <h1>Calculus 1 thực hành</h1>
+      <div class="quiz-meta">5 câu &bull; Tổng điểm: 10</div>
+    </header>
+    <section class="question">
+      <div class="question-header">
+        <span class="q-text"><strong>Câu 1.</strong> Đạo hàm của x<sup>3</sup> theo x là gì?</span>
+        <span class="q-points">(2 điểm)</span>
+      </div>
+      <ul class="options">
+        <li class="option"><span class="opt-label">1.</span> 3x<sup>2</sup></li>
+        <li class="option"><span class="opt-label">2.</span> x<sup>2</sup></li>
+        <li class="option"><span class="opt-label">3.</span> 3x<sup>4</sup></li>
+      </ul>
+    </section>
+    <section class="question">
+      <div class="question-header">
+        <span class="q-text"><strong>Câu 2.</strong> Đạo hàm của x<sup>2</sup> theo x là gì?</span>
+        <span class="q-points">(2 điểm)</span>
+      </div>
+      <ul class="options">
+        <li class="option"><span class="opt-label">1.</span> 2x<sup>1</sup></li>
+        <li class="option"><span class="opt-label">2.</span> x<sup>1</sup></li>
+        <li class="option"><span class="opt-label">3.</span> 2x<sup>3</sup></li>
+      </ul>
+    </section>
+    <section class="question">
+      <div class="question-header">
+        <span class="q-text"><strong>Câu 3.</strong> Đạo hàm của x<sup>6</sup> theo x là gì?</span>
+        <span class="q-points">(2 điểm)</span>
+      </div>
+      <ul class="options">
+        <li class="option"><span class="opt-label">1.</span> 6x<sup>5</sup></li>
+        <li class="option"><span class="opt-label">2.</span> x<sup>5</sup></li>
+        <li class="option"><span class="opt-label">3.</span> 6x<sup>7</sup></li>
+      </ul>
+    </section>
+    <section class="question">
+      <div class="question-header">
+        <span class="q-text"><strong>Câu 4.</strong> Đạo hàm của x<sup>5</sup> theo x là gì?</span>
+        <span class="q-points">(2 điểm)</span>
+      </div>
+      <ul class="options">
+        <li class="option"><span class="opt-label">1.</span> 5x<sup>4</sup></li>
+        <li class="option"><span class="opt-label">2.</span> x<sup>4</sup></li>
+        <li class="option"><span class="opt-label">3.</span> 5x<sup>6</sup></li>
+      </ul>
+    </section>
+    <section class="question">
+      <div class="question-header">
+        <span class="q-text"><strong>Câu 5.</strong> Đạo hàm của x<sup>5</sup> theo x là gì?</span>
+        <span class="q-points">(2 điểm)</span>
+      </div>
+      <ul class="options">
+        <li class="option"><span class="opt-label">1.</span> 5x<sup>4</sup></li>
+        <li class="option"><span class="opt-label">2.</span> x<sup>4</sup></li>
+        <li class="option"><span class="opt-label">3.</span> 5x<sup>6</sup></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
