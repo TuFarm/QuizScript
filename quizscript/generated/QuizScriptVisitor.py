@@ -44,33 +44,23 @@ class QuizScriptVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
-    # Visit a parse tree produced by QuizScriptParser#FuncCall.
-    def visitFuncCall(self, ctx:QuizScriptParser.FuncCallContext):
+    # Visit a parse tree produced by QuizScriptParser#expression.
+    def visitExpression(self, ctx:QuizScriptParser.ExpressionContext):
         return self.visitChildren(ctx)
 
 
-    # Visit a parse tree produced by QuizScriptParser#Variable.
-    def visitVariable(self, ctx:QuizScriptParser.VariableContext):
+    # Visit a parse tree produced by QuizScriptParser#term.
+    def visitTerm(self, ctx:QuizScriptParser.TermContext):
         return self.visitChildren(ctx)
 
 
-    # Visit a parse tree produced by QuizScriptParser#Number.
-    def visitNumber(self, ctx:QuizScriptParser.NumberContext):
+    # Visit a parse tree produced by QuizScriptParser#factor.
+    def visitFactor(self, ctx:QuizScriptParser.FactorContext):
         return self.visitChildren(ctx)
 
 
-    # Visit a parse tree produced by QuizScriptParser#MulDiv.
-    def visitMulDiv(self, ctx:QuizScriptParser.MulDivContext):
-        return self.visitChildren(ctx)
-
-
-    # Visit a parse tree produced by QuizScriptParser#AddSub.
-    def visitAddSub(self, ctx:QuizScriptParser.AddSubContext):
-        return self.visitChildren(ctx)
-
-
-    # Visit a parse tree produced by QuizScriptParser#Parens.
-    def visitParens(self, ctx:QuizScriptParser.ParensContext):
+    # Visit a parse tree produced by QuizScriptParser#call.
+    def visitCall(self, ctx:QuizScriptParser.CallContext):
         return self.visitChildren(ctx)
 
 

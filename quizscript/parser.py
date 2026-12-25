@@ -47,7 +47,7 @@ def unescape(raw: str) -> str:
 
 
 class ASTGeneration(QuizScriptVisitor):
-    """One visit method per grammar rule (or per # label of expr)."""
+    """One visit method per grammar rule."""
 
     def __init__(self, start: Pos):
         self.start = start   # (1, 0) for a file, or where the ${...} expression begins
@@ -63,43 +63,51 @@ class ASTGeneration(QuizScriptVisitor):
         return ctx.getChild(0).accept(self)   # let, repeat or question
 
     def visitLet(self, ctx: QuizScriptParser.LetContext):
-        return Let(ctx.ID().getText(), ctx.expr().accept(self), self.pos(ctx.start))
+        return Let(ctx.ID().getText(), ctx.expression().accept(self), self.pos(ctx.start))
 
     def visitRepeat(self, ctx: QuizScriptParser.RepeatContext):
-        return Repeat(ctx.expr().accept(self), [s.accept(self) for s in ctx.stmt()], self.pos(ctx.start))
+        return Repeat(ctx.expression().accept(self), [s.accept(self) for s in ctx.stmt()], self.pos(ctx.start))
 
     def visitQuestion(self, ctx: QuizScriptParser.QuestionContext):
-        return Question(self.template(ctx.STRING().symbol), ctx.expr().accept(self),
+        return Question(self.template(ctx.STRING().symbol), ctx.expression().accept(self),
                         [o.accept(self) for o in ctx.option()], self.pos(ctx.start))
 
     def visitOption(self, ctx: QuizScriptParser.OptionContext):
         return Option(self.template(ctx.STRING().symbol), ctx.correct() is not None, self.pos(ctx.start))
 
     # ----- expressions -----
-    def visitMulDiv(self, ctx: QuizScriptParser.MulDivContext):
-        return self.binop(ctx)
+    # Same three layers as the lab's Sample.g4: expression -> term -> factor.
+    def visitExpression(self, ctx: QuizScriptParser.ExpressionContext):
+        if ctx.expression():
+            sign = "+" if ctx.Add() else "-"
+            left = ctx.expression().accept(self)
+            right = ctx.term().accept(self)
+            return BinOp(sign, left, right, self.pos(ctx.start))
+        return ctx.term().accept(self)
 
-    def visitAddSub(self, ctx: QuizScriptParser.AddSubContext):
-        return self.binop(ctx)
+    def visitTerm(self, ctx: QuizScriptParser.TermContext):
+        if ctx.term():
+            sign = "*" if ctx.Mul() else "/"
+            left = ctx.term().accept(self)
+            right = ctx.factor().accept(self)
+            return BinOp(sign, left, right, self.pos(ctx.start))
+        return ctx.factor().accept(self)
 
-    def binop(self, ctx):
-        return BinOp(ctx.op.text, ctx.expr(0).accept(self), ctx.expr(1).accept(self), self.pos(ctx.start))
-
-    def visitParens(self, ctx: QuizScriptParser.ParensContext):
-        return ctx.expr().accept(self)   # the tree shape already keeps the grouping
-
-    def visitNumber(self, ctx: QuizScriptParser.NumberContext):
-        text = ctx.NUM().getText()
-        return Num(float(text) if "." in text else int(text), self.pos(ctx.start))
-
-    def visitFuncCall(self, ctx: QuizScriptParser.FuncCallContext):
-        return Call(ctx.ID().getText(), [e.accept(self) for e in ctx.expr()], self.pos(ctx.start))
-
-    def visitVariable(self, ctx: QuizScriptParser.VariableContext):
+    def visitFactor(self, ctx: QuizScriptParser.FactorContext):
+        if ctx.expression():
+            return ctx.expression().accept(self)   # ( ... ): the tree shape already keeps the grouping
+        if ctx.call():
+            return ctx.call().accept(self)
+        if ctx.NUM():
+            text = ctx.NUM().getText()
+            return Num(float(text) if "." in text else int(text), self.pos(ctx.start))
         return Var(ctx.ID().getText(), self.pos(ctx.start))
 
+    def visitCall(self, ctx: QuizScriptParser.CallContext):
+        return Call(ctx.ID().getText(), [e.accept(self) for e in ctx.expression()], self.pos(ctx.start))
+
     def visitExprOnly(self, ctx: QuizScriptParser.ExprOnlyContext):
-        return ctx.expr().accept(self)
+        return ctx.expression().accept(self)
 
     # ----- strings -----
     def template(self, token) -> Template:

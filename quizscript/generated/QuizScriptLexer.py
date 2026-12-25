@@ -53,9 +53,9 @@ def serializedATN():
         buf.write("YZ\7k\2\2Z[\7q\2\2[\\\7p\2\2\\\24\3\2\2\2]^\7g\2\2^_\7")
         buf.write("p\2\2_`\7f\2\2`a\7n\2\2ab\7k\2\2bc\7p\2\2cd\7g\2\2d\26")
         buf.write("\3\2\2\2ef\7e\2\2fg\7q\2\2gh\7t\2\2hi\7t\2\2ij\7g\2\2")
-        buf.write("jk\7e\2\2kl\7v\2\2l\30\3\2\2\2mn\7,\2\2n\32\3\2\2\2op")
-        buf.write("\7\61\2\2p\34\3\2\2\2qr\7-\2\2r\36\3\2\2\2st\7/\2\2t ")
-        buf.write("\3\2\2\2uv\7*\2\2v\"\3\2\2\2wx\7+\2\2x$\3\2\2\2yz\7.\2")
+        buf.write("jk\7e\2\2kl\7v\2\2l\30\3\2\2\2mn\7*\2\2n\32\3\2\2\2op")
+        buf.write("\7+\2\2p\34\3\2\2\2qr\7.\2\2r\36\3\2\2\2st\7-\2\2t \3")
+        buf.write("\2\2\2uv\7/\2\2v\"\3\2\2\2wx\7,\2\2x$\3\2\2\2yz\7\61\2")
         buf.write("\2z&\3\2\2\2{\u0081\7$\2\2|}\7^\2\2}\u0080\t\2\2\2~\u0080")
         buf.write("\n\3\2\2\177|\3\2\2\2\177~\3\2\2\2\u0080\u0083\3\2\2\2")
         buf.write("\u0081\177\3\2\2\2\u0081\u0082\3\2\2\2\u0082\u0084\3\2")
@@ -100,10 +100,10 @@ class QuizScriptLexer(Lexer):
     T__11 = 12
     T__12 = 13
     T__13 = 14
-    T__14 = 15
-    T__15 = 16
-    T__16 = 17
-    T__17 = 18
+    Add = 15
+    Sub = 16
+    Mul = 17
+    Div = 18
     STRING = 19
     NUM = 20
     ID = 21
@@ -116,16 +116,17 @@ class QuizScriptLexer(Lexer):
 
     literalNames = [ "<INVALID>",
             "'quiz'", "'{'", "'}'", "'let'", "'='", "'repeat'", "'question'", 
-            "'point'", "'option'", "'endline'", "'correct'", "'*'", "'/'", 
-            "'+'", "'-'", "'('", "')'", "','" ]
+            "'point'", "'option'", "'endline'", "'correct'", "'('", "')'", 
+            "','", "'+'", "'-'", "'*'", "'/'" ]
 
     symbolicNames = [ "<INVALID>",
-            "STRING", "NUM", "ID", "COMMENT", "WS" ]
+            "Add", "Sub", "Mul", "Div", "STRING", "NUM", "ID", "COMMENT", 
+            "WS" ]
 
     ruleNames = [ "T__0", "T__1", "T__2", "T__3", "T__4", "T__5", "T__6", 
                   "T__7", "T__8", "T__9", "T__10", "T__11", "T__12", "T__13", 
-                  "T__14", "T__15", "T__16", "T__17", "STRING", "NUM", "ID", 
-                  "COMMENT", "WS" ]
+                  "Add", "Sub", "Mul", "Div", "STRING", "NUM", "ID", "COMMENT", 
+                  "WS" ]
 
     grammarFileName = "QuizScript.g4"
 
