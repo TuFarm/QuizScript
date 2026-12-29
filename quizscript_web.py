@@ -1,6 +1,7 @@
 """Serve the QuizScript editor on the local machine."""
 
 import json
+import random
 from html import escape
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,10 +15,21 @@ from quizscript.semantic import check
 
 ROOT = Path(__file__).resolve().parent
 PAGE = ROOT / "web" / "index.html"
-EXAMPLE = ROOT / "examples" / "01_basic.qz"
+EXAMPLE = ROOT / "examples" / "02_param.qz"   # uses random, so each quiz code gives new numbers
+MAX_CODE = 999_999_999
 
 
-def generate_preview(source: str) -> tuple[HTTPStatus, dict]:
+def read_code(value) -> int:
+    """Quiz code (seed) sent by the page. Empty means: pick a new random code."""
+    if value is None or value == "":
+        return random.randint(1000, 9999)
+    text = str(value).strip()
+    if not (text.isascii() and text.isdigit() and int(text) <= MAX_CODE):
+        raise ValueError("Mã đề phải là số nguyên từ 0 đến 999999999.")
+    return int(text)
+
+
+def generate_preview(source: str, code: int) -> tuple[HTTPStatus, dict]:
     try:
         quiz = parse(source)
     except NotImplementedError:
@@ -38,12 +50,18 @@ def generate_preview(source: str) -> tuple[HTTPStatus, dict]:
         return HTTPStatus.UNPROCESSABLE_ENTITY, {"messages": messages}
 
     try:
-        ir = run(quiz)
+        ir = run(quiz, seed=code)
     except QuizRuntimeError as error:
         messages.append(f"{error.pos.line}:{error.pos.col} RUNTIME {error.message}")
         return HTTPStatus.UNPROCESSABLE_ENTITY, {"messages": messages}
 
-    return HTTPStatus.OK, {"html": to_html(ir, with_key=False), "messages": messages}
+    # Both pages come from the same QuizIR, so the key always matches the quiz.
+    return HTTPStatus.OK, {
+        "code": code,
+        "html": to_html(ir, with_key=False),
+        "key_html": to_html(ir, with_key=True),
+        "messages": messages,
+    }
 
 
 class PreviewHandler(BaseHTTPRequestHandler):
@@ -80,7 +98,13 @@ class PreviewHandler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.BAD_REQUEST, {"messages": ["Hãy nhập mã QuizScript trước khi tạo đề."]})
             return
 
-        status, result = generate_preview(source)
+        try:
+            code = read_code(data.get("code"))
+        except ValueError as error:
+            self._json(HTTPStatus.BAD_REQUEST, {"messages": [str(error)]})
+            return
+
+        status, result = generate_preview(source, code)
         self._json(status, result)
 
     def _json(self, status: HTTPStatus, data: dict) -> None:

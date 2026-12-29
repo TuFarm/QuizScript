@@ -18,7 +18,7 @@
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body { margin: 0; }
-    button, textarea { font: inherit; }
+    button, input, textarea { font: inherit; }
 
     .site-header {
       background: #fff;
@@ -98,8 +98,46 @@
 
     #source:focus-visible { outline: 2px solid #8aabff; outline-offset: -2px; }
 
-    .generate {
+    .controls {
       align-self: center;
+      display: grid;
+      gap: .5rem;
+      width: 11rem;
+    }
+
+    .controls label { font-size: .9rem; font-weight: 650; }
+    .controls p { margin: 0 0 .5rem; color: #4e5f7a; font-size: .8rem; line-height: 1.4; }
+
+    #code {
+      width: 100%;
+      min-height: 2.75rem;
+      padding: .5rem .8rem;
+      border: 1px solid #a6b5d3;
+      border-radius: .7rem;
+      background: #fff;
+      color: inherit;
+    }
+
+    #code:focus-visible { outline: 3px solid #7e9cff; outline-offset: 1px; }
+
+    .downloads { display: grid; gap: .5rem; margin-top: .75rem; }
+
+    .download {
+      min-height: 2.75rem;
+      padding: .5rem .8rem;
+      border: 1px solid #2345c5;
+      border-radius: .7rem;
+      background: #fff;
+      color: #2345c5;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .download:hover:not(:disabled) { background: #eef2ff; }
+    .download:focus-visible { outline: 3px solid #7e9cff; outline-offset: 2px; }
+    .download:disabled { border-color: var(--border); color: #6b7890; cursor: not-allowed; }
+
+    .generate {
       min-height: 3rem;
       padding: .75rem 1.3rem;
       border: 0;
@@ -180,7 +218,7 @@
     @media (max-width: 800px) {
       :root { --panel-height: 27rem; }
       .workspace { grid-template-columns: minmax(0, 1fr); }
-      .generate { justify-self: center; }
+      .controls { width: 100%; }
     }
   </style>
 </head>
@@ -200,7 +238,17 @@
         <output id="feedback" aria-live="polite" hidden></output>
       </section>
 
-      <button id="generate" class="generate" type="submit">Generate</button>
+      <div class="controls">
+        <label for="code">Mã đề</label>
+        <input id="code" inputmode="numeric" pattern="[0-9]{1,9}" maxlength="9" autocomplete="off"
+               placeholder="Ngẫu nhiên" title="Số nguyên, tối đa 9 chữ số" aria-describedby="code-help">
+        <p id="code-help">Để trống: mỗi lần bấm ra số mới. Nhập mã cũ: ra lại đúng đề đó.</p>
+        <button id="generate" class="generate" type="submit">Generate</button>
+        <div class="downloads">
+          <button id="download-quiz" class="download" type="button" disabled>Tải đề</button>
+          <button id="download-key" class="download" type="button" disabled>Tải đáp án</button>
+        </div>
+      </div>
 
       <section class="panel" aria-labelledby="preview-title">
         <h2 id="preview-title" class="panel-title">Xem trước đề thi</h2>
@@ -222,6 +270,11 @@
     const preview = document.querySelector("#preview");
     const emptyPreview = document.querySelector("#empty-preview");
     const feedback = document.querySelector("#feedback");
+    const code = document.querySelector("#code");
+    const previewTitle = document.querySelector("#preview-title");
+    const downloadQuiz = document.querySelector("#download-quiz");
+    const downloadKey = document.querySelector("#download-key");
+    let current = null;   // last generated quiz: { code, html, key_html }
 
     function showFeedback(message, kind) {
       feedback.textContent = message;
@@ -229,21 +282,41 @@
       feedback.hidden = !message;
     }
 
+    function setCurrent(result) {
+      current = result;
+      previewTitle.textContent = result ? `Xem trước đề thi, mã đề ${result.code}` : "Xem trước đề thi";
+      downloadQuiz.disabled = downloadKey.disabled = !result;
+    }
+
+    function download(html, filename) {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    downloadQuiz.addEventListener("click", () => download(current.html, `de_${current.code}.html`));
+    downloadKey.addEventListener("click", () => download(current.key_html, `dap_an_${current.code}.html`));
+
     function clearPreview() {
+      setCurrent(null);
       preview.removeAttribute("srcdoc");
       preview.hidden = true;
       emptyPreview.hidden = false;
     }
 
-    source.addEventListener("input", () => {
-      clearPreview();
-      showFeedback("", "");
-    });
+    for (const field of [source, code]) {
+      field.addEventListener("input", () => {
+        clearPreview();
+        showFeedback("", "");
+      });
+    }
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       button.disabled = true;
-      source.readOnly = true;
+      source.readOnly = code.readOnly = true;
       clearPreview();
       showFeedback("Đang tạo đề…", "");
 
@@ -251,11 +324,12 @@
         const response = await fetch("/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ source: source.value })
+          body: JSON.stringify({ source: source.value, code: code.value })
         });
         const result = await response.json();
 
         if (response.ok) {
+          setCurrent(result);
           preview.srcdoc = result.html;
           preview.hidden = false;
           emptyPreview.hidden = true;
@@ -266,7 +340,7 @@
         showFeedback("Không nhận được kết quả từ máy chủ QuizScript.", "error");
       } finally {
         button.disabled = false;
-        source.readOnly = false;
+        source.readOnly = code.readOnly = false;
       }
     });
   </script>

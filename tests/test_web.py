@@ -25,10 +25,10 @@ def web_url():
             thread.join()
 
 
-def post_source(web_url: str, source: str) -> tuple[int, dict]:
+def post_source(web_url: str, source: str, **extra) -> tuple[int, dict]:
     request = Request(
         web_url + "/generate",
-        data=json.dumps({"source": source}).encode("utf-8"),
+        data=json.dumps({"source": source, **extra}).encode("utf-8"),
         headers={"Content-Type": "application/json"},
     )
     try:
@@ -54,9 +54,11 @@ def test_editor_shows_source_and_preview(web_url):
         page = response.read().decode("utf-8")
 
     assert '<textarea id="source"' in page
-    assert "quiz &quot;Calculus 1&quot;" in page
+    assert "quiz &quot;Calculus 1 thực hành&quot;" in page
     assert '<iframe id="preview"' in page
     assert "Generate</button>" in page
+    assert '<input id="code"' in page
+    assert "Tải đề</button>" in page and "Tải đáp án</button>" in page
 
 
 def test_generate_renders_html_from_source(web_url, monkeypatch):
@@ -99,3 +101,44 @@ def test_generate_reports_parser_errors(web_url, monkeypatch, error, expected_st
     assert status == expected_status
     assert expected_message in payload["messages"][0]
     assert "html" not in payload
+
+
+PARAM = quizscript_web.EXAMPLE.read_text(encoding="utf-8")
+
+
+def test_same_code_gives_same_quiz_and_other_code_changes_it(web_url):
+    first = post_source(web_url, PARAM, code="42")[1]
+    again = post_source(web_url, PARAM, code="42")[1]
+    other = post_source(web_url, PARAM, code="7")[1]
+
+    assert first["code"] == 42
+    assert first == again
+    assert first["html"] != other["html"]
+
+
+def test_empty_code_picks_a_new_code_that_can_be_replayed(web_url, monkeypatch):
+    codes = iter([1111, 2222])
+    monkeypatch.setattr(quizscript_web.random, "randint", lambda low, high: next(codes))
+    assert quizscript_web.read_code("") == 1111
+    assert quizscript_web.read_code(None) == 2222
+    monkeypatch.undo()
+
+    result = post_source(web_url, PARAM)[1]
+    assert post_source(web_url, PARAM, code=str(result["code"]))[1] == result
+
+
+def test_key_page_marks_answers_of_the_same_quiz(web_url):
+    status, result = post_source(web_url, PARAM, code="42")
+
+    assert status == 200
+    assert "Đạo hàm của x<sup>3</sup>" in result["html"]
+    assert "Đạo hàm của x<sup>3</sup>" in result["key_html"]
+    assert "Đáp án" in result["key_html"] and "Đáp án" not in result["html"]
+
+
+@pytest.mark.parametrize("code", ["abc", "-1", "1.5", "1234567890", True, ["1"]])
+def test_invalid_code_is_rejected(web_url, code):
+    status, result = post_source(web_url, PARAM, code=code)
+
+    assert status == 400
+    assert "Mã đề" in result["messages"][0]
